@@ -402,6 +402,54 @@ describe("options module: AutomaticSettings", function () {
             });
         });
 
+        it("limits reset and undo to storage keys used by this page", async function() {
+            AddonSettingsStub.stubSettings({
+                appearance: {size: "large"},
+                theme: "dark",
+                size: "another page",
+                tipsSeen: 3
+            });
+            HtmlMock.setTestHtml(SUCCESS_MESSAGE + `
+                <input class="setting" type="text" name="size" data-optiongroup="appearance">
+                <fieldset class="setting" data-type="radiogroup">
+                    <input type="radio" name="theme" value="light">
+                    <input type="radio" name="theme" value="dark">
+                </fieldset>
+                <button type="button" id="resetButton">Reset</button>`);
+            const defaults = {appearance: {size: "small"}, theme: "light"};
+            AutomaticSettings.setDefaultOptionProvider((option) => defaults[option]);
+            CommonMessages.init();
+            await AutomaticSettings.init();
+
+            document.getElementById("resetButton").click();
+            await wait(5);
+            chai.assert.deepEqual(await browser.storage.sync.get(), {size: "another page", tipsSeen: 3});
+
+            await browser.storage.sync.set({tipsSeen: 4});
+            document.querySelector("#messageSuccess .message-action-button").click();
+            await wait(5);
+            chai.assert.deepEqual(await browser.storage.sync.get(), {
+                appearance: {size: "large"},
+                theme: "dark",
+                size: "another page",
+                tipsSeen: 4
+            });
+        });
+
+        it("leaves sync storage alone when there are no settings", async function() {
+            AddonSettingsStub.stubSettings({tipsSeen: 3});
+            HtmlMock.setTestHtml(SUCCESS_MESSAGE + '<button type="button" id="resetButton">Reset</button>');
+            AutomaticSettings.setDefaultOptionProvider(null);
+            CommonMessages.init();
+            await AutomaticSettings.init();
+
+            const button = document.getElementById("resetButton");
+            button.click();
+            await wait(5);
+            chai.assert.deepEqual(await browser.storage.sync.get(), {tipsSeen: 3});
+            chai.assert.isFalse(button.disabled);
+        });
+
         it("resetting undo works", async function() {
             const optionMapping = {
                 firstText: "1:ftOption543534",

@@ -237,11 +237,6 @@ export function loadOption(elOption, option) {
         optionGroup = elOption.dataset.optiongroup;
     }
 
-    // try to get option ID from input element if needed
-    if (!option && elOption.dataset.type === "radiogroup") {
-        option = elOption.querySelector("input[type=radio]").getAttribute("name");
-    }
-
     return setManagedOption(option, optionGroup, elOption).catch((error) => {
         /* only log warning as that is expected when no manifest file is found */
         console.warn("could not get managed options", error);
@@ -294,7 +289,7 @@ async function loadAllOptions() {
 }
 
 /**
- * Resets all options.
+ * Resets the options on this page.
  *
  * @private
  * @function
@@ -307,20 +302,30 @@ async function resetOptions(event) {
     // disable reset button (which triggered this) until process is finished
     event.target.setAttribute("disabled", "");
 
-    // temporarily save old options
-    await browser.storage.sync.get().then((options) => {
-        lastOptionsBeforeReset = options;
-    });
+    try {
+        // Grouped options share a single storage key.
+        const keys = new Set();
+        document.querySelectorAll(".setting").forEach((elOption) => {
+            const key = "optiongroup" in elOption.dataset ?
+                elOption.dataset.optiongroup : HtmlMod.getOptionIdFromElement(elOption);
+            if (key) {
+                keys.add(key);
+            }
+        });
 
-    // cleanup resetted cached option after message is hidden
-    CommonMessages.setSuccessHook(null, () => {
-        lastOptionsBeforeReset = null;
-        console.info("reset options message hidden, undo vars cleaned");
-    });
+        if (keys.size === 0) {
+            return;
+        }
 
-    // finally reset options
-    browser.storage.sync.clear().then(() => loadAllOptions().then(
-        () => CommonMessages.showSuccess("resettingOptionsWorked", true, {
+        lastOptionsBeforeReset = await browser.storage.sync.get(Array.from(keys));
+        CommonMessages.setSuccessHook(null, () => {
+            lastOptionsBeforeReset = null;
+            console.info("reset options message hidden, undo vars cleaned");
+        });
+
+        await browser.storage.sync.remove(Object.keys(lastOptionsBeforeReset));
+        await loadAllOptions();
+        CommonMessages.showSuccess("resettingOptionsWorked", true, {
             text: "messageUndoButton",
             action: () => {
                 browser.storage.sync.set(lastOptionsBeforeReset).then(() => {
@@ -333,14 +338,14 @@ async function resetOptions(event) {
                     CommonMessages.hideSuccess();
                 });
             }
-        })
-    )).catch((error) => {
+        });
+    } catch (error) {
         console.error(error);
         CommonMessages.showError("resettingOptionsFailed", true);
-    }).finally(() => {
+    } finally {
         // re-enable button
         event.target.removeAttribute("disabled");
-    });
+    }
 }
 
 /**

@@ -86,7 +86,11 @@ function getSelectedFromRadioGroup(elOption) {
  * @returns {string} the option ID
  */
 export function getOptionIdFromElement(elOption) {
-    return elOption.getAttribute("name") || elOption.dataset.name;
+    const option = elOption.getAttribute("name") || elOption.dataset.name;
+    if (!option && elOption.dataset.type === "radiogroup") {
+        return elOption.querySelector("input[type=radio]").getAttribute("name");
+    }
+    return option;
 }
 
 /**
