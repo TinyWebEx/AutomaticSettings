@@ -216,7 +216,9 @@ function saveOptionXy(param) {
 
 ## Reset button
 
-Doc is TODO…
+Add `<button type="button" id="resetButton">Reset</button>` to reset the `.setting` elements on the current page.
+Reset removes their keys from sync storage and reloads the defaults. Each `data-optiongroup` is reset as a single key.
+Undo restores the previous values of the removed keys. Other sync storage keys are left untouched by both actions.
 
 ## CSS
 
