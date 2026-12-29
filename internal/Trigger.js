@@ -189,7 +189,7 @@ export async function runOverrideSave(option, optionValue, saveTriggerValues, ev
 
         // destructure data, if it has been returned, so next call can
         // potentially also use it
-        if (result.command === CONTINUE_RESULT) {
+        if (result && result.command === CONTINUE_RESULT) {
             ( {option = option, optionValue = optionValue} = result.data );
         }
     }
@@ -260,7 +260,7 @@ export async function runOverrideLoad(option, optionValue, elOption, optionValue
 
         // destructure data, if it has been returned, so next call can
         // potentially also use it
-        if (result.command === CONTINUE_RESULT) {
+        if (result && result.command === CONTINUE_RESULT) {
             ( {option = option, optionValue = optionValue, elOption = elOption} = result.data );
         }
     }

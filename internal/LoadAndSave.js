@@ -59,13 +59,13 @@ async function saveOption(event) {
         const result = await Trigger.runOverrideSave(option, optionValue, saveTriggerValue, event);
 
         // destructure data, if it has been returned
-        if (result.command === Trigger.CONTINUE_RESULT) {
+        if (result && result.command === Trigger.CONTINUE_RESULT) {
             ( {option = option, optionValue = optionValue} = result.data );
         }
 
         // continue saving if no triggers executed or they want to save something
         if (result === Trigger.NO_TRIGGERS_EXECUTED ||
-            result.command === Trigger.CONTINUE_RESULT) {
+            (result && result.command === Trigger.CONTINUE_RESULT)) {
             browser.storage.sync.set({
                 [option]: optionValue
             });
@@ -125,12 +125,12 @@ async function applyOption(option, optionGroup, elOption, optionValues) {
 
     // loading manually handled if no triggers executed or they want to save something
     if (overwriteResult !== Trigger.NO_TRIGGERS_EXECUTED &&
-        overwriteResult.command !== Trigger.CONTINUE_RESULT) {
+        (!overwriteResult || overwriteResult.command !== Trigger.CONTINUE_RESULT)) {
         return Promise.resolve();
     }
 
     // destructre data, if it has been returned
-    if (overwriteResult.command === Trigger.CONTINUE_RESULT) {
+    if (overwriteResult && overwriteResult.command === Trigger.CONTINUE_RESULT) {
         ( {option = option, optionValue = optionValue, elOption = elOption} = overwriteResult.data );
     }
 
