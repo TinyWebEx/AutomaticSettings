@@ -162,6 +162,18 @@ Note however, that this way is separate from the whole loading & saving of the d
 
 Note that you need to add the additional classes `trigger-on-update` (for the update trigger/`registerUpdate`) or `trigger-on-change` (for the input trigger/`registerChange`) to the respective options, to make this feature work. Without it, the library does not bind to these elements.
 
+#### Debouncing saves
+
+For a text field that changes with every keystroke, use `save-on-input-debounce` in place of `save-on-input`:
+
+```html
+<label>Display name <input class="setting save-on-input-debounce" name="displayName" type="text"></label>
+```
+
+With `AutomaticSettings.init()`, the setting is saved 250 ms after the last input. To change the delay, call `AutomaticSettings.init({ debounceTime: 500 })` instead. Use `save-on-change-debounce` for the same behaviour on `change` events.
+
+All debounced fields share one timer. If two fields fire within the delay, only the last event is saved. Use the regular save classes for fields that need independent saves. The `trigger-on-update` and `trigger-on-change` callbacks still run on every matching event.
+
 ### Save trigger
 
 You can use `AutomaticSettings.Trigger.registerSave` to register a "save trigger" that is executed when an option is saved (actually directly before it is saved).
